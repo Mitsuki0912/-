@@ -1,0 +1,1378 @@
+html
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>🌱 エコモン育成＆交流ひろば</title>
+<style>
+  @import url('https://googleapis.com');
+
+  :root {
+    --font-hand: 'Yomogi', 'M PLUS Rounded 1c', cursive, sans-serif;
+    --font-ui: 'M PLUS Rounded 1c', sans-serif;
+    --ink: #3E332E;
+    --bg-cream: #FFFDF7;
+    --orange-soft: #FFE5C4;
+    --orange-border: #E89B54;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    font-family: var(--font-ui);
+  }
+
+  body {
+    margin: 0;
+    background: #2b2623;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  #app {
+    width: 100%;
+    max-width: 430px;
+    height: 100%;
+    max-height: 860px;
+    background: var(--bg-cream);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 12px 36px rgba(0,0,0,0.4);
+  }
+
+  /* 独立した上部ステータス帯（重なり防止） */
+  #top-bar {
+    height: 58px;
+    background: rgba(255, 253, 247, 0.95);
+    border-bottom: 2.5px dashed #E6D7C3;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 50;
+    flex-shrink: 0;
+  }
+
+  .pill {
+    background: #FFF;
+    border: 2.5px solid var(--ink);
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-weight: 800;
+    font-size: 14px;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  #coin-btn {
+    background: #FFF3CD;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  #coin-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+
+  /* 横長好感度ゲージ (0 / 20) */
+  #affection-box {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    max-width: 170px;
+    margin: 0 8px;
+  }
+  .gauge-track {
+    flex: 1;
+    height: 14px;
+    background: #F0E6DC;
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+  }
+  .gauge-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #FF9FF3, #FF6B6B);
+    transition: width 0.3s ease;
+  }
+  .gauge-text {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  /* 各画面共通 */
+  .screen {
+    flex: 1;
+    display: none;
+    flex-direction: column;
+    overflow-y: auto;
+    position: relative;
+    padding-bottom: 72px;
+  }
+  .screen.active { display: flex; }
+
+  .hand-title {
+    font-family: var(--font-hand);
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--ink);
+    text-align: center;
+    margin: 14px 0 10px;
+  }
+
+  /* 1. ホーム画面 */
+  #home-screen { padding: 10px 18px 80px; }
+  .eco-item {
+    background: var(--orange-soft);
+    border: 2.5px solid var(--ink);
+    border-radius: 18px;
+    padding: 12px 16px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 var(--ink);
+    transition: transform 0.1s;
+  }
+  .eco-item:active { transform: translate(3px, 3px); box-shadow: none; }
+  .eco-left { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; color: var(--ink); }
+
+  .add-eco-btn {
+    background: #FFF;
+    border: 2.5px dashed var(--orange-border);
+    border-radius: 18px;
+    padding: 12px;
+    text-align: center;
+    font-weight: 800;
+    color: #D35400;
+    cursor: pointer;
+    margin-top: 6px;
+  }
+
+  .falling-coin {
+    position: absolute;
+    top: -30px;
+    width: 30px;
+    height: 30px;
+    z-index: 100;
+    pointer-events: none;
+    animation: dropCoin 0.75s ease-in forwards;
+  }
+  @keyframes dropCoin {
+    0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(720px) rotate(540deg); opacity: 0; }
+  }
+
+  /* 2. キャラクター選択画面 */
+  #select-screen { padding: 10px 14px 85px; }
+  .char-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  .char-card {
+    background: #FFF;
+    border: 2.5px solid var(--ink);
+    border-radius: 20px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: 3px 3px 0 var(--ink);
+    cursor: pointer;
+    position: relative;
+  }
+  .char-name-input {
+    width: 90%;
+    text-align: center;
+    border: 1.5px dashed #B2BEC3;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ink);
+    background: #FAFAFA;
+    margin-top: 4px;
+    padding: 2px;
+  }
+
+  /* シルエット＆めくりギミックモーダル */
+  #peel-modal {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    z-index: 120;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+  #peel-box {
+    width: 250px;
+    height: 250px;
+    background: #FFF;
+    border: 4px solid var(--ink);
+    border-radius: 28px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    touch-action: none;
+  }
+  #peel-cover {
+    position: absolute;
+    inset: 0;
+    background: #2D3436;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: #FFF;
+    font-size: 64px;
+    font-weight: 800;
+    transition: transform 0.15s ease-out;
+    cursor: grab;
+  }
+  /* 左下めくれ表現 */
+  #peel-cover::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 48px;
+    height: 48px;
+    background: linear-gradient(45deg, #FFF 48%, #636E72 52%);
+    border-top-right-radius: 12px;
+    box-shadow: 2px -2px 6px rgba(0,0,0,0.4);
+  }
+
+  /* 3. お部屋（育成画面） */
+  #room-screen { padding: 0; overflow: hidden; }
+  #season-layer { position: absolute; inset: 0; z-index: 1; }
+
+  .room-controls {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    z-index: 30;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .room-controls > * { pointer-events: auto; }
+
+  .mini-btn {
+    background: rgba(255,255,255,0.9);
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  /* キャラクター表示エリア（大型化＆生き生きアニメーション） */
+  #pet-stage {
+    position: absolute;
+    bottom: 110px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 15;
+    cursor: pointer;
+    transition: left 1.2s ease-in-out;
+  }
+
+  #pet-svg-wrap {
+    width: 230px;
+    height: 230px;
+    animation: breathe 2.4s infinite ease-in-out;
+    transform-origin: bottom center;
+  }
+  @keyframes breathe {
+    0%, 100% { transform: scaleY(1) scaleX(1); }
+    50% { transform: scaleY(1.04) scaleX(0.97); }
+  }
+  .walk-step { animation: walkStep 0.35s infinite alternate ease-in-out !important; }
+  @keyframes walkStep {
+    0% { transform: rotate(-4deg) translateY(0); }
+    100% { transform: rotate(4deg) translateY(-8px); }
+  }
+  .chew-anim { animation: chew 0.25s infinite alternate !important; }
+  @keyframes chew {
+    0% { transform: scaleY(0.9) scaleX(1.08); }
+    100% { transform: scaleY(1.06) scaleX(0.95); }
+  }
+  .fly-anim { animation: flySky 2.2s infinite ease-in-out !important; }
+  @keyframes flySky {
+    0%, 100% { transform: translateY(-25px); }
+    50% { transform: translateY(-48px); }
+  }
+
+  /* 装備ヘアアクセ（ドラッグで取り外し可） */
+  #equipped-acc {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 70px;
+    height: 45px;
+    z-index: 25;
+    cursor: grab;
+    touch-action: none;
+    display: none;
+  }
+
+  /* お世話吹き出しメニュー（4カテゴリー） */
+  #care-menu {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    width: 280px;
+    background: #FFF;
+    border: 3px solid var(--ink);
+    border-radius: 20px;
+    padding: 10px;
+    z-index: 60;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  .care-tabs { display: flex; gap: 4px; }
+  .care-tab {
+    flex: 1;
+    padding: 5px 2px;
+    font-size: 11px;
+    font-weight: 800;
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    background: #F5F5F5;
+    cursor: pointer;
+    text-align: center;
+  }
+  .care-tab.active { background: #FFEAA7; }
+  .care-items { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .care-item-btn {
+    width: 58px;
+    padding: 5px 2px;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    background: #FFFDF7;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  /* シャボン玉＆お世話ツールステージ */
+  #bubble-overlay {
+    position: absolute;
+    top: 34%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 40;
+    display: none;
+    justify-content: center;
+    align-items: center;
+  }
+  .bubble-ball {
+    width: 115px;
+    height: 115px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9), rgba(116,185,255,0.35) 65%, rgba(255,118,117,0.45));
+    border: 2.5px solid #FFF;
+    box-shadow: 0 6px 15px rgba(0,0,0,0.15);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    animation: floatB 2s infinite ease-in-out;
+  }
+  @keyframes floatB {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  #active-tool {
+    width: 75px;
+    height: 75px;
+    cursor: grab;
+    touch-action: none;
+    display: none;
+  }
+
+  /* 歯磨きミニゲーム専用モーダル */
+  #teeth-modal {
+    position: absolute;
+    inset: 0;
+    background: #FFEAA7;
+    z-index: 90;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .mouth-frame {
+    width: 280px;
+    height: 200px;
+    background: #FF7675;
+    border: 5px solid var(--ink);
+    border-radius: 90px;
+コードは注意してご使用ください。
+position: relative;
+display: flex;
+flex-direction: column;
+justify-content: space-between;
+padding: 18px 28px;
+overflow: hidden;
+}
+.teeth-row { display: flex; justify-content: space-around; }
+.tooth {
+width: 36px;
+height: 42px;
+background: #FFF;
+border: 3px solid var(--ink);
+border-radius: 8px;
+position: relative;
+cursor: pointer;
+}
+.plaque {
+position: absolute;
+inset: 2px;
+background: rgba(241, 196, 15, 0.75);
+border-radius: 5px;
+}
+.food-bit {
+position: absolute;
+right: -6px;
+top: 12px;
+width: 12px;
+height: 12px;
+background: #2ECC71;
+border: 2px solid var(--ink);
+border-radius: 50%;
+z-index: 5;
+}
+/* バスタブ演出 */
+#bathtub-layer {
+position: absolute;
+bottom: 95px;
+left: 50%;
+transform: translateX(-50%);
+width: 270px;
+height: 130px;
+z-index: 22;
+display: none;
+pointer-events: none;
+}
+/* 虹色真珠 */
+.pearl-drop {
+position: absolute;
+width: 30px;
+height: 30px;
+border-radius: 50%;
+background: radial-gradient(circle at 30% 30%, #FFF, #FF9FF3 40%, #54A0FF 75%, #5F27CD);
+border: 2px solid var(--ink);
+z-index: 35;
+cursor: pointer;
+animation: popP 0.4s ease-out;
+}
+@keyframes popP { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+/* 4. 交流画面（空白の広場） */
+#plaza-screen { padding: 0; background: #FFF; overflow: hidden; }
+#plaza-login {
+padding: 25px 20px;
+display: flex;
+flex-direction: column;
+gap: 12px;
+z-index: 20;
+background: rgba(255,255,255,0.92);
+margin: 20px;
+border: 3px solid var(--ink);
+border-radius: 22px;
+}
+#plaza-login input {
+padding: 10px;
+border: 2.5px solid var(--ink);
+border-radius: 12px;
+font-size: 14px;
+font-weight: 700;
+}
+#plaza-field {
+position: absolute;
+inset: 0;
+display: none;
+background: #FFFFFF;
+}
+.plaza-pet {
+position: absolute;
+width: 110px;
+transform: translate(-50%, -50%);
+transition: left 0.8s ease, top 0.8s ease;
+text-align: center;
+}
+.chat-bubble {
+background: #FFF;
+border: 2px solid var(--ink);
+border-radius: 12px;
+padding: 3px 8px;
+font-size: 11px;
+font-weight: 800;
+margin-bottom: 2px;
+box-shadow: 2px 2px 0 var(--ink);
+}
+#plaza-chat-bar {
+position: absolute;
+bottom: 72px;
+left: 8px;
+right: 8px;
+background: #FFFDF7;
+border: 2.5px solid var(--ink);
+border-radius: 16px;
+padding: 6px;
+display: flex;
+flex-direction: column;
+gap: 5px;
+z-index: 30;
+}
+.quick-chats { display: flex; gap: 4px; overflow-x: auto; }
+.q-btn {
+background: #FFEAA7;
+border: 1.5px solid var(--ink);
+border-radius: 10px;
+padding: 3px 8px;
+font-size: 11px;
+font-weight: 800;
+white-space: nowrap;
+cursor: pointer;
+}
+/* 青い鳥アニメーション */
+#blue-bird {
+position: absolute;
+top: 35px;
+left: -60px;
+width: 48px;
+height: 36px;
+z-index: 10;
+pointer-events: none;
+animation: flyBird 11s linear infinite;
+}
+@keyframes flyBird {
+0% { left: -60px; transform: translateY(0); }
+25% { transform: translateY(-12px); }
+50% { transform: translateY(6px); }
+75% { transform: translateY(-10px); }
+100% { left: 460px; transform: translateY(0); }
+}
+/* 下部ナビ */
+#bottom-nav {
+position: absolute;
+bottom: 0;
+left: 0;
+right: 0;
+height: 66px;
+background: #FFF;
+border-top: 2.5px solid var(--ink);
+display: flex;
+z-index: 50;
+}
+.nav-tab {
+flex: 1;
+border: none;
+background: none;
+font-size: 12px;
+font-weight: 800;
+color: #888;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+gap: 2px;
+cursor: pointer;
+}
+.nav-tab.active { color: #E67E22; background: #FFF8EE; }
+/* 通知バナー */
+#toast {
+position: absolute;
+top: 68px;
+left: 50%;
+transform: translateX(-50%) scale(0);
+background: #FFF;
+border: 3px solid var(--ink);
+border-radius: 18px;
+padding: 10px 18px;
+font-weight: 800;
+font-size: 14px;
+color: var(--ink);
+z-index: 150;
+box-shadow: 3px 3px 0 var(--ink);
+transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+text-align: center;
+width: 85%;
+}
+#toast.show { transform: translateX(-50%) scale(1); }
+/* アイコン選択モーダル */
+#add-modal {
+position: absolute;
+inset: 0;
+background: rgba(0,0,0,0.5);
+z-index: 130;
+display: none;
+justify-content: center;
+align-items: center;
+}
+.modal-card {
+background: #FFF;
+border: 3px solid var(--ink);
+border-radius: 22px;
+padding: 18px;
+width: 88%;
+}
+.icon-grid {
+display: grid;
+grid-template-columns: repeat(5, 1fr);
+gap: 6px;
+margin: 10px 0;
+}
+.icon-opt {
+border: 2px solid #DDD;
+border-radius: 10px;
+padding: 4px;
+display: flex;
+justify-content: center;
+cursor: pointer;
+}
+.icon-opt.selected { border-color: var(--ink); background: #FFEAA7; }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+🔮0
+
+
+❤️
+
+0/20
+
+
+
+🪙0
+
+🌱 きょうのエコアクション
+
+🧪 テスト用: +1000コイン
+
+
+＋ 新しい項目を追加する
+👾 エコモンをえらぼう！
+
+🌸 春（桜）
+🌻 夏（ひまわり）
+🍁 秋（紅葉）
+❄️ 冬（雪化粧）
+
+
+1日放置
+5日放置
+
+🍕ごはん
+🪥歯磨き
+🛁お風呂
+🪮ブラシ
+
+
+歯ブラシでこすってピカピカにしよう！
+
+
+
+
+おわりにする
+
+🕊️ 空白の広場へようこそ
+同じ合言葉URLを入れた友達とリアルタイム交流！
+
+
+広場に入室する！
+退室する
+
+
+
+こんにちは！
+進化したよ！
+遊ぼう♪
+
+
+
+送信
+
+
+
+左下から右上へスライドしてめくろう！
+
+
+？
+
+閉じる
+新しいエコ項目を追加
+
+アイコンを選択（全10種）
+
+
+キャンセル
+追加する
+
+
+🏠ホーム
+👾ずかん・選択
+🏡おへや
+🕊️交流広場
+
+// --- キャラクター定義（全8種） ---
+const CHARS = [
+{ id: 'green',    defaultName: 'モップグリーン', unlockCoins: 0,    voice: 'frog',     color: '#4AD9B5' },
+{ id: 'red',      defaultName: 'モップレッド',   unlockCoins: 0,    voice: 'puppy',    color: '#FF7675' },
+{ id: 'yellow',   defaultName: 'モップイエロー', unlockCoins: 0,    voice: 'lion',     color: '#FFEAA7' },
+{ id: 'gorilla',  defaultName: 'ドラミングゴリラ', unlockCoins: 1000, voice: 'gorilla',  color: '#636E72' },
+{ id: 'platypus', defaultName: 'カモノハシ',     unlockCoins: 2000, voice: 'platypus', color: '#81ECEC' },
+{ id: 'rabbit',   defaultName: 'クールうさぎ',   unlockCoins: 3000, voice: 'rabbit',   color: '#FFFFFF' },
+{ id: 'chicken',  defaultName: 'コケコ＆ピヨ',   unlockCoins: 4000, voice: 'chicken',  color: '#FFFDF7' },
+{ id: 'wizard',   defaultName: 'まほうピヨ',     unlockCoins: 5000, voice: 'magic',    color: '#FDCB6E' }
+];
+// --- 永続保存データ ---
+let save = JSON.parse(localStorage.getItem('ecomon_v2')) || {
+coins: 50,
+selectedId: 'green',
+names: {},
+unlocked: ['green', 'red', 'yellow'],
+peeled: ['green', 'red', 'yellow'],
+pearls: { green:0, red:0, yellow:0, gorilla:0, platypus:0, rabbit:0, chicken:0, wizard:0 },
+affection: 0,
+accessory: null,
+neglectDays: 0,
+ecoList: [
+{ name: '節水', icon: 7 },
+{ name: '節電', icon: 3 },
+{ name: '徒歩', icon: 9 },
+{ name: '自転車', icon: 8 },
+{ name: 'ゴミ拾い', icon: 4 }
+]
+};
+CHARS.forEach(c => { if (!save.names[c.id]) save.names[c.id] = c.defaultName; });
+function persist() {
+localStorage.setItem('ecomon_v2', JSON.stringify(save));
+updateTopBar();
+}
+// --- ゆるかわ手描きSVGアイコン（10種） ---
+function getEcoIconSVG(idx, size = 32) {
+const icons = [
+// 0: モップ赤, 1: モップ黄, 2: モップ緑
+getCharSVG('red', 0, size),
+getCharSVG('yellow', 0, size),
+getCharSVG('green', 0, size),
+// 3: 葉っぱ
+<svg width="${size}" height="${size}" viewBox="0 0 60 60" filter="url(#crayon)"><path d="M12 45 C12 20, 48 12, 48 12 C48 12, 45 48, 12 45 Z" fill="#55EFC4" stroke="#3E332E" stroke-width="3"/><path d="M12 45 L38 22" stroke="#3E332E" stroke-width="2.5"/></svg>,
+// 4: コイン
+<svg width="${size}" height="${size}" viewBox="0 0 60 60" filter="url(#crayon)"><circle cx="30" cy="30" r="22" fill="#FDCB6E" stroke="#3E332E" stroke-width="3"/><text x="30" y="38" text-anchor="middle" font-size="22" font-weight="bold" fill="#3E332E">¥</text></svg>,
+// 5: バッグ
+<svg width="${size}" height="${size}" viewBox="0 0 60 60" filter="url(#crayon)"><rect x="14" y="22" width="32" height="28" rx="6" fill="#FAB1A0" stroke="#3E332E" stroke-width="3"/><path d="M22 22 C22 10, 38 10, 38 22" fill="none" stroke="#3E332E" stroke-width="3"/></svg>,
+// 6: ご飯
+<svg width="${size}" height="${size}" viewBox="0 0 60 60" filter="url(#crayon)"><path d="M12 32 C12 52, 48 52, 48 32 Z" fill="#74B9FF" stroke="#3E332E" stroke-width="3"/><path d="M15 32 C18 18, 42 18, 45 32 Z" fill="#FFF" stroke="#3E332E" stroke-width="3"/></svg>,
+// 7: リサイクル（水滴・循環）
+<svg width="${size}" height="${size}" viewBox="0 0 60 60" filter="url(#crayon)"><path d="M30 10 C30 10, 46 30, 46 40 A16 16 0 0 1 14 40 C14 30, 30 10, 30 10 Z" fill="#74B9FF" stroke="#3E332E" stroke-width="3"/></svg>,
+// 8: 水筒
+<svg width="${size}" height="${size}" viewBox="0 0 60 60" filter="url(#crayon)"><rect x="20" y="18" width="20" height="34" rx="5" fill="#81ECEC" stroke="#3E332E" stroke-width="3"/><rect x="24" y="10" width="12" height="8" fill="#636E72" stroke="#3E332E" stroke-width="2.5"/></svg>,
+// 9: 鳥
+<svg width="${size}" height="${size}" viewBox="0 0 60 60" filter="url(#crayon)"><path d="M12 32 Q28 16 45 28 Q52 24 55 28 Q45 42 12 32 Z" fill="#74B9FF" stroke="#3E332E" stroke-width="3"/></svg>
+];
+return icons[idx] || icons[3];
+}
+// --- 全8キャラクターのゆるかわ手描きSVG＆50刻み7段階進化 ---
+function getCharSVG(id, pearlCount = 0, size = 220, isEating = false, sulking = false) {
+const c = CHARS.find(x => x.id === id) || CHARS[0];
+const hasHorns = pearlCount >= 50;
+const hasFangs = pearlCount >= 100;
+const hasClaws = pearlCount >= 150;
+const isBig    = pearlCount >= 200;
+const hasTail  = pearlCount >= 250;
+const rainbowE = pearlCount >= 300;
+const hasWings = pearlCount >= 350;
+const scale = isBig ? 1.15 : 1.0;
+const eyeFill = rainbowE ? 'url(#rainbowEye)' : '#3E332E';
+let bodySVG = '';
+if (id === 'green' || id === 'red' || id === 'yellow') {
+// 添付画像準拠の3つ目モップ風（初期はツノ・牙なし）
+bodySVG = <path d="M52 55 C45 40, 75 38, 85 45 C98 35, 115 38, 125 45 C140 38, 155 48, 150 65 C160 80, 158 100, 150 115 C158 130, 155 152, 145 158 C162 155, 175 162, 168 172 C158 180, 138 172, 128 168 C115 175, 95 172, 85 168 C82 182, 62 185, 58 172 C55 160, 45 148, 48 130 C40 112, 42 90, 48 75 C42 62, 46 58, 52 55 Z" fill="${c.color}" stroke="#3E332E" stroke-width="5.5" stroke-linejoin="round"/> ${!sulking ?
+
+
+
+
+
+
+
+:ぷいっ…} ;
+} else if (id === 'gorilla') {
+bodySVG = <ellipse cx="100" cy="115" rx="52" ry="56" fill="#636E72" stroke="#3E332E" stroke-width="5.5"/> <ellipse cx="100" cy="122" rx="34" ry="36" fill="#B2BEC3" stroke="#3E332E" stroke-width="4"/> <circle cx="85" cy="92" r="9" fill="#FFF" stroke="#3E332E" stroke-width="3.5"/><circle cx="86" cy="92" r="4" fill="${eyeFill}"/> <circle cx="115" cy="92" r="9" fill="#FFF" stroke="#3E332E" stroke-width="3.5"/><circle cx="114" cy="92" r="4" fill="${eyeFill}"/> <ellipse cx="100" cy="125" rx="18" ry="${isEating ? 16 : 10}" fill="#D63031" stroke="#3E332E" stroke-width="4"/>;
+} else if (id === 'platypus') {
+bodySVG = <ellipse cx="100" cy="115" rx="48" ry="52" fill="#81ECEC" stroke="#3E332E" stroke-width="5.5"/> <circle cx="82" cy="90" r="8" fill="#FFF" stroke="#3E332E" stroke-width="3.5"/><circle cx="82" cy="90" r="4" fill="${eyeFill}"/> <circle cx="118" cy="90" r="8" fill="#FFF" stroke="#3E332E" stroke-width="3.5"/><circle cx="118" cy="90" r="4" fill="${eyeFill}"/> <ellipse cx="100" cy="118" rx="26" ry="${isEating ? 18 : 13}" fill="#FDCB6E" stroke="#3E332E" stroke-width="4.5"/>;
+} else if (id === 'rabbit') {
+bodySVG = <ellipse cx="80" cy="48" rx="11" ry="32" fill="#FFF" stroke="#3E332E" stroke-width="5"/> <ellipse cx="120" cy="48" rx="11" ry="32" fill="#FFF" stroke="#3E332E" stroke-width="5"/> <circle cx="100" cy="118" r="48" fill="#FFF" stroke="#3E332E" stroke-width="5.5"/> <rect x="66" y="96" width="28" height="14" fill="${rainbowE ? 'url(#rainbowEye)' : '#2D3436'}"/> <rect x="106" y="96" width="28" height="14" fill="${rainbowE ? 'url(#rainbowEye)' : '#2D3436'}"/> <line x1="94" y1="101" x2="106" y2="101" stroke="#2D3436" stroke-width="4"/> <ellipse cx="100" cy="132" rx="12" ry="${isEating ? 14 : 7}" fill="#FF7675" stroke="#3E332E" stroke-width="3.5"/>;
+} else if (id === 'chicken') {
+bodySVG = <path d="M88 55 Q100 35 112 55" fill="#FF4757" stroke="#3E332E" stroke-width="4"/> <ellipse cx="95" cy="118" rx="46" ry="50" fill="#FFF" stroke="#3E332E" stroke-width="5.5"/> <circle cx="80" cy="96" r="7" fill="${eyeFill}"/><circle cx="110" cy="96" r="7" fill="${eyeFill}"/> <polygon points="88,108 102,108 95,122" fill="#FFA502" stroke="#3E332E" stroke-width="3.5"/> <circle cx="148" cy="145" r="22" fill="#FFEAA7" stroke="#3E332E" stroke-width="4.5"/> <circle cx="143" cy="140" r="3.5" fill="${eyeFill}"/><circle cx="155" cy="140" r="3.5" fill="${eyeFill}"/>;
+} else {
+// まほうピヨ
+bodySVG = <circle cx="100" cy="122" r="46" fill="#FDCB6E" stroke="#3E332E" stroke-width="5.5"/> <polygon points="65,82 135,82 100,28" fill="#6C5CE7" stroke="#3E332E" stroke-width="4.5"/> <circle cx="84" cy="110" r="7" fill="${eyeFill}"/><circle cx="116" cy="110" r="7" fill="${eyeFill}"/> <polygon points="93,120 107,120 100,132" fill="#E17055" stroke="#3E332E" stroke-width="3"/> <line x1="150" y1="85" x2="150" y2="165" stroke="#8D6E63" stroke-width="5"/> <polygon points="150,68 155,80 168,80 158,88 162,100 150,92 138,100 142,88 132,80 145,80" fill="#FFEAA7" stroke="#3E332E" stroke-width="2.5"/>;
+}
+return <svg width="${size}" height="${size}" viewBox="0 0 200 200" filter="url(#crayon)" style="transform:scale(${scale}); overflow:visible;"> ${hasWings ?
+
+
+: ''} ${hasTail ?: ''} ${bodySVG} ${hasHorns ?
+
+
+: ''} ${hasFangs ?
+
+
+: ''} ${hasClaws ?
+
+
+: ''} </svg>;
+}
+// --- 音声合成（8キャラ専用ボイス＆AI読み上げ） ---
+function speakVoice(text, pitch = 1.2, rate = 1.05) {
+if (!('speechSynthesis' in window)) return;
+window.speechSynthesis.cancel();
+const u = new SpeechSynthesisUtterance(text);
+u.lang = 'ja-JP';
+u.pitch = pitch;
+u.rate = rate;
+window.speechSynthesis.speak(u);
+}
+function playCry(charId) {
+const cries = {
+red:      ['クーン♪', 1.6, 1.1],
+yellow:   ['ガオー！', 0.6, 0.9],
+green:    ['グエッ！', 0.8, 1.3],
+gorilla:  ['ウホッ！ウホホッ！', 0.5, 1.1],
+platypus: ['クルル♪', 1.5, 1.2],
+rabbit:   ['ピョン♪', 1.8, 1.2],
+chicken:  ['コケッ！ピヨピヨ！', 1.7, 1.2],
+wizard:   ['ピヨルン♪', 1.6, 1.0]
+};
+const [txt, p, r] = cries[charId] || ['キュイ♪', 1.3, 1.1];
+speakVoice(txt, p, r);
+}
+// チャリン音
+const actx = new (window.AudioContext || window.webkitAudioContext)();
+function playChime() {
+if (actx.state === 'suspended') actx.resume();
+const t = actx.currentTime;
+const o = actx.createOscillator();
+const g = actx.createGain();
+o.type = 'triangle';
+o.frequency.setValueAtTime(1046.5, t);
+o.frequency.setValueAtTime(1318.5, t + 0.08);
+g.gain.setValueAtTime(0.25, t);
+g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+o.connect(g); g.connect(actx.destination);
+o.start(t); o.stop(t + 0.4);
+}
+function showToast(msg) {
+const el = document.getElementById('toast');
+el.innerHTML = msg;
+el.classList.add('show');
+setTimeout(() => el.classList.remove('show'), 2800);
+}
+// --- ホーム画面 ---
+function renderHome() {
+const box = document.getElementById('eco-list');
+box.innerHTML = '';
+save.ecoList.forEach(item => {
+const div = document.createElement('div');
+div.className = 'eco-item';
+div.innerHTML = <div class="eco-left">${getEcoIconSVG(item.icon, 30)}<span>${item.name}</span></div><span style="font-weight:800; color:#D35400;">+10 🪙</span>;
+div.onclick = (e) => {
+playChime();
+addCoins(10);
+const coin = document.createElement('div');
+coin.className = 'falling-coin';
+coin.innerHTML = getEcoIconSVG(4, 30);
+coin.style.left = (e.clientX - document.getElementById('app').getBoundingClientRect().left - 15) + 'px';
+document.getElementById('app').appendChild(coin);
+setTimeout(() => coin.remove(), 800);
+};
+box.appendChild(div);
+});
+}
+function addCoins(amount) {
+const prevMilestone = Math.floor(save.coins / 1000);
+save.coins += amount;
+const currMilestone = Math.floor(save.coins / 1000);
+CHARS.forEach(c => {
+if (save.coins >= c.unlockCoins && !save.unlocked.includes(c.id)) {
+save.unlocked.push(c.id);
+showToast(🎉 新しいキャラクターがアンロックされました！<br>（ずかん・選択からめくって解放しよう！）);
+}
+});
+persist();
+}
+let selectedNewIcon = 0;
+function openAddModal() {
+document.getElementById('add-modal').style.display = 'flex';
+const grid = document.getElementById('icon-grid');
+grid.innerHTML = '';
+for (let i = 0; i < 10; i++) {
+const opt = document.createElement('div');
+opt.className = 'icon-opt' + (i === selectedNewIcon ? ' selected' : '');
+opt.innerHTML = getEcoIconSVG(i, 32);
+opt.onclick = () => { selectedNewIcon = i; openAddModal(); };
+grid.appendChild(opt);
+}
+}
+function confirmAddEco() {
+const val = document.getElementById('new-eco-name').value.trim();
+if (val) {
+save.ecoList.push({ name: val, icon: selectedNewIcon });
+persist();
+renderHome();
+}
+document.getElementById('add-modal').style.display = 'none';
+}
+// --- キャラクター選択＆めくりギミック ---
+function renderSelect() {
+const grid = document.getElementById('char-grid');
+grid.innerHTML = '';
+CHARS.forEach(c => {
+const isUnlocked = save.unlocked.includes(c.id);
+const isPeeled = save.peeled.includes(c.id);
+if (!isUnlocked) return; // 1000コイン未到達は非表示
+const card = document.createElement('div');
+card.className = 'char-card';
+if (!isPeeled) {
+// 「？」の黒いシルエット枠
+card.style.background = '#2D3436';
+card.innerHTML = <div style="height:105px; display:flex; align-items:center; justify-content:center; color:#FFF; font-size:48px; font-weight:800;">？</div><div style="color:#DFE6E9; font-size:12px; font-weight:800;">タップしてめくる！</div>;
+card.onclick = () => openPeelModal(c.id);
+} else {
+card.style.borderColor = (save.selectedId === c.id) ? '#E67E22' : '#3E332E';
+card.innerHTML = ${getCharSVG(c.id, save.pearls[c.id], 95)} <input class="char-name-input" value="${save.names[c.id]}" onclick="event.stopPropagation()" onchange="renameChar('${c.id}', this.value)"> <div style="font-size:11px; color:#666; margin-top:2px;">🔮 ${save.pearls[c.id]}個</div>;
+card.onclick = () => {
+save.selectedId = c.id;
+persist();
+switchScreen('room', document.querySelectorAll('.nav-tab')[2]);
+};
+}
+grid.appendChild(card);
+});
+}
+function renameChar(id, newName) {
+if (newName.trim()) {
+save.names[id] = newName.trim();
+persist();
+}
+}
+let peelingId = null;
+function openPeelModal(id) {
+peelingId = id;
+document.getElementById('peel-modal').style.display = 'flex';
+document.getElementById('peel-reveal').innerHTML = getCharSVG(id, 0, 170);
+const cover = document.getElementById('peel-cover');
+cover.style.transform = 'translate(0, 0) rotate(0deg)';
+cover.style.opacity = '1';
+let startX = 0, startY = 0;
+cover.onpointerdown = (e) => { startX = e.clientX; startY = e.clientY; cover.setPointerCapture(e.pointerId); };
+cover.onpointermove = (e) => {
+if (!startX) return;
+const dx = Math.max(0, e.clientX - startX);
+const dy = Math.min(0, e.clientY - startY);
+cover.style.transform = translate(${dx}px, ${dy}px) rotate(${dx * 0.15}deg);
+if (dx > 110 || dy < -110) {
+startX = 0;
+cover.style.opacity = '0';
+save.peeled.push(peelingId);
+save.selectedId = peelingId;
+persist();
+playCry(peelingId);
+setTimeout(() => {
+closePeelModal();
+renderSelect();
+showToast(✨ ${save.names[peelingId]} が仲間になった！);
+}, 450);
+}
+};
+cover.onpointerup = () => { startX = 0; };
+}
+function closePeelModal() { document.getElementById('peel-modal').style.display = 'none'; }
+// --- お部屋（育成・お世話4カテゴリー・放置・進化） ---
+function renderRoom() {
+const id = save.selectedId;
+const pCount = save.pearls[id] || 0;
+const sulk = save.neglectDays >= 1;
+document.getElementById('pet-svg-wrap').innerHTML = getCharSVG(id, pCount, 220, false, sulk);
+const wrap = document.getElementById('pet-svg-wrap');
+wrap.classList.toggle('fly-anim', pCount >= 350 && !sulk);
+const mood = document.getElementById('pet-mood');
+mood.innerText = sulk ? '😢 1日放置されて拗ねてる…' : ✨ ${save.names[id]};
+// 装着中のヘアアクセ表示
+const accEl = document.getElementById('equipped-acc');
+if (save.accessory) {
+accEl.style.display = 'block';
+accEl.innerHTML = getCareToolSVG(save.accessory, 65);
+} else {
+accEl.style.display = 'none';
+}
+}
+// 装着中ヘアアクセのスライド取り外し
+const accEl = document.getElementById('equipped-acc');
+let accDrag = false, accStart = 0;
+accEl.onpointerdown = (e) => { e.stopPropagation(); accDrag = true; accStart = e.clientY; accEl.setPointerCapture(e.pointerId); };
+accEl.onpointermove = (e) => {
+if (!accDrag) return;
+if (Math.abs(e.clientY - accStart) > 35) {
+accDrag = false;
+save.accessory = null;
+persist();
+renderRoom();
+showToast('🎀 ヘアアクセを外しました！');
+}
+};
+accEl.onpointerup = () => { accDrag = false; };
+// なでる＆好感度（20でコイン2倍）
+function petCharacter() {
+save.neglectDays = 0;
+playCry(save.selectedId);
+gainAffection(1);
+renderRoom();
+}
+function gainAffection(pts) {
+save.affection += pts;
+if (save.affection >= 20) {
+save.affection = 0;
+save.coins *= 2;
+showToast('💖 好感度MAX！所持コインが2倍になりました！');
+}
+persist();
+}
+function simulateNeglect(days) {
+save.neglectDays = days;
+if (days >= 5) {
+save.pearls[save.selectedId] = 0;
+save.accessory = null;
+showToast('💔 5日間お世話をしなかったため、真珠と進化がリセットされました…');
+} else {
+showToast('😢 1日お世話をしなかったので、寂しくて後ろを向いています…');
+}
+persist();
+renderRoom();
+}
+// --- コインボタンから開く4カテゴリーお世話（各10コイン） ---
+const CARE_DATA = {
+food:  [
+{ id:'pizza', name:'ピザ' }, { id:'burger', name:'バーガー' }, { id:'juice', name:'ジュース' },
+{ id:'salad', name:'サラダ' }, { id:'ice', name:'アイス' }
+],
+teeth: [
+{ id:'brush', name:'歯ブラシ' }, { id:'wash', name:'マウスウォッシュ' }, { id:'interdental', name:'歯間ブラシ' }
+],
+bath:  [
+{ id:'orange_foam', name:'オレンジ泡' }, { id:'pink_foam', name:'ピンク泡' },
+{ id:'green_fizz', name:'緑炭酸' }, { id:'yellow_fizz', name:'黄炭酸' }
+],
+brush: [
+{ id:'wood_brush', name:'木のブラシ' }, { id:'wood_comb', name:'木のコーム' },
+{ id:'hairpin', name:'ヘアピン' }, { id:'headband', name:'ヘッドバンド' }
+]
+};
+function getCareToolSVG(id, size = 42) {
+const map = {
+pizza: <svg width="${size}" height="${size}" viewBox="0 0 60 60" filter="url(#crayon)"><polygon points="30,8 52,50 8,50" fill="#FDCB6E" stroke="#3E332E" stroke-width="3"/><circle cx="30" cy="34" r="4" fill="#D63031"/></svg>,
+burger: <svg width="${size}" height="${size}" viewBox="0 0 60 60" filter="url(#crayon)"><path d="M12 28 C12 14, 48 14, 48 28 Z" fill="#E17055" stroke="#3E332E" stroke-width="3"/><rect x="10" y="31" width="40" height="7" fill="#6E2C00"/><path d="M12 40 L48 40 C48 48, 12 48, 12 40 Z" fill="#E17055" stroke="#3E332E" stroke-width="3"/></svg>,
+juice: <svg width="${size}" height="${size}" viewBox="0 0 60 60" filter="url(#crayon)"><rect x="20" y="20" width="20" height="32" fill="#FF9F43" stroke="#3E332E" stroke-width="3"/><line x1="34" y1="20" x2="42" y2="8" stroke="#3E332E" stroke-width="3"/></svg>,
+salad: <svg width="${size}" height="${size}" viewBox="0 0 60 60" filter="url(#crayon)"><circle cx="30" cy="26" r="14" fill="#55EFC4" stroke="#3E332E" stroke-width="3"/><path d="M12 30 C12 50, 48 50, 48 30 Z" fill="#FFF" stroke="#3E332E" stroke-width="3"/></svg>,
+ice: <svg width="${size}" height="${size}" viewBox="0 0 60 60" filter="url(#crayon)"><polygon points="22,30 38,30 30,54" fill="#FDCB6E" stroke="#3E332E" stroke-width="3"/><circle cx="30" cy="22" r="12" fill="#FF9FF3" stroke="#3E332E" stroke-width="3"/></svg>,
+brush: <svg width="${size}" height="${size}" viewBox="0 0 60 60" filter="url(#crayon)"><rect x="10" y="28" width="40" height="7" rx="3" fill="#74B9FF" stroke="#3E332E" stroke-width="3"/><rect x="34" y="18" width="14" height="10" fill="#FFF" stroke="#3E332E" stroke-width="2.5"/></svg>,
+wash: <svg width="${size}" height="${size}" viewBox="0 0 60 60" filter="url(#crayon)"><rect x="20" y="18" width="20" height="34" rx="5" fill="#81ECEC" stroke="#3E332E" stroke-width="3"/><rect x="25" y="10" width="10" height="8" fill="#FFF" stroke="#3E332E" stroke-width="2.5"/></svg>,
+interdental: <svg width="${size}" height="${size}" viewBox="0 0 60 60" filter="url(#crayon)"><rect x="14" y="28" width="24" height="6" fill="#55EFC4" stroke="#3E332E" stroke-width="2.5"/><line x1="38" y1="31" x2="52" y2="31" stroke="#3E332E" stroke-width="3"/></svg>,
+orange_foam: <svg width="${size}" height="${size}" viewBox="0 0 60 60" filter="url(#crayon)"><circle cx="30" cy="30" r="18" fill="#FFA502" stroke="#3E332E" stroke-width="3"/></svg>,
+pink_foam: <svg width="${size}" height="${size}" viewBox="0 0 60 60" filter="url(#crayon)"><circle cx="30" cy="30" r="18" fill="#FF9FF3" stroke="#3E332E" stroke-width="3"/></svg>,
+green_fizz: <svg width="${size}" height="${size}" viewBox="0 0 60 60" filter="url(#crayon)"><rect x="16" y="16" width="28" height="28" rx="6" fill="#55EFC4" stroke="#3E332E" stroke-width="3"/></svg>,
+yellow_fizz: <svg width="${size}" height="${size}" viewBox="0 0 60 60" filter="url(#crayon)"><rect x="16" y="16" width="28" height="28" rx="6" fill="#FFEAA7" stroke="#3E332E" stroke-width="3"/></svg>,
+wood_brush: <svg width="${size}" height="${size}" viewBox="0 0 60 60" filter="url(#crayon)"><ellipse cx="32" cy="24" rx="16" ry="11" fill="#D35400" stroke="#3E332E" stroke-width="3"/><rect x="14" y="32" width="8" height="18" rx="3" fill="#E67E22" stroke="#3E332E" stroke-width="2.5"/></svg>,
+wood_comb: <svg width="${size}" height="${size}" viewBox="0 0 60 60" filter="url(#crayon)"><rect x="12" y="20" width="36" height="18" rx="4" fill="#E67E22" stroke="#3E332E" stroke-width="3"/></svg>,
+hairpin: <svg width="${size}" height="${size}" viewBox="0 0 60 60" filter="url(#crayon)"><polygon points="14,22 46,28 14,38" fill="#FF7675" stroke="#3E332E" stroke-width="3"/></svg>,
+headband: <svg width="${size}" height="${size}" viewBox="0 0 60 60" filter="url(#crayon)"><path d="M12 42 C12 16, 48 16, 48 42" fill="none" stroke="#A29BFE" stroke-width="7" stroke-linecap="round"/><circle cx="30" cy="18" r="7" fill="#FF9FF3" stroke="#3E332E" stroke-width="2.5"/></svg>
+};
+return map[id] || '';
+}
+let currentCareCat = 'food';
+let selectedCareTool = null;
+function onCoinClick() {
+if (!document.getElementById('room-screen').classList.contains('active')) {
+showToast('🏡 「おへや」タブでコインを使うとお世話ができます！');
+return;
+}
+const m = document.getElementById('care-menu');
+m.style.display = (m.style.display === 'flex') ? 'none' : 'flex';
+renderCareItems();
+}
+function switchCareTab(cat, el) {
+currentCareCat = cat;
+document.querySelectorAll('.care-tab').forEach(t => t.classList.remove('active'));
+el.classList.add('active');
+renderCareItems();
+}
+function renderCareItems() {
+const box = document.getElementById('care-items');
+box.innerHTML = '';
+CARE_DATA[currentCareCat].forEach(item => {
+const btn = document.createElement('div');
+btn.className = 'care-item-btn';
+btn.innerHTML = ${getCareToolSVG(item.id, 34)}<span>${item.name}</span><span style="color:#D35400;">10🪙</span>;
+btn.onclick = () => startCareBubble(currentCareCat, item.id);
+box.appendChild(btn);
+});
+}
+function startCareBubble(cat, toolId) {
+if (save.coins < 10) {
+showToast('🪙 コインが足りません（10コイン必要）');
+return;
+}
+save.coins -= 10;
+save.neglectDays = 0;
+persist();
+document.getElementById('care-menu').style.display = 'none';
+selectedCareTool = { cat, toolId };
+const ov = document.getElementById('bubble-overlay');
+const ball = document.getElementById('bubble-ball');
+const tool = document.getElementById('active-tool');
+ball.innerHTML = getCareToolSVG(toolId, 56);
+ball.style.display = 'flex';
+tool.style.display = 'none';
+ov.style.display = 'flex';
+ov.style.top = '34%';
+ov.style.left = '50%';
+}
+function popCareBubble() {
+const { cat, toolId } = selectedCareTool;
+document.getElementById('bubble-ball').style.display = 'none';
+if (cat === 'teeth') {
+document.getElementById('bubble-overlay').style.display = 'none';
+openTeethMinigame(toolId);
+return;
+}
+const tool = document.getElementById('active-tool');
+tool.innerHTML = getCareToolSVG(toolId, 68);
+tool.style.display = 'block';
+}
+// ドラッグお世話（ごはん・お風呂・ブラッシング）
+const toolEl = document.getElementById('active-tool');
+let toolDrag = false;
+toolEl.onpointerdown = (e) => { toolDrag = true; toolEl.setPointerCapture(e.pointerId); };
+toolEl.onpointermove = (e) => {
+if (!toolDrag) return;
+const appRect = document.getElementById('app').getBoundingClientRect();
+const ov = document.getElementById('bubble-overlay');
+ov.style.left = (e.clientX - appRect.left) + 'px';
+ov.style.top = (e.clientY - appRect.top) + 'px';
+const petRect = document.getElementById('pet-stage').getBoundingClientRect();
+if (e.clientX > petRect.left && e.clientX < petRect.right && e.clientY > petRect.top && e.clientY < petRect.bottom) {
+toolDrag = false;
+ov.style.display = 'none';
+executeCareEffect(selectedCareTool.cat, selectedCareTool.toolId);
+}
+};
+toolEl.onpointerup = () => { toolDrag = false; };
+function executeCareEffect(cat, toolId) {
+playCry(save.selectedId);
+gainAffection(2);
+if (cat === 'food') {
+const wrap = document.getElementById('pet-svg-wrap');
+wrap.innerHTML = getCharSVG(save.selectedId, save.pearls[save.selectedId], 220, true, false);
+wrap.classList.add('chew-anim');
+setTimeout(() => {
+wrap.classList.remove('chew-anim');
+renderRoom();
+dropThreePearls();
+}, 1800);
+} else if (cat === 'bath') {
+const bath = document.getElementById('bathtub-layer');
+const colorMap = { orange_foam:'#FFA502', pink_foam:'#FF9FF3', green_fizz:'#55EFC4', yellow_fizz:'#FFEAA7' };
+bath.style.display = 'block';
+bath.innerHTML = <svg width="270" height="130" viewBox="0 0 270 130" filter="url(#crayon)"> <ellipse cx="135" cy="40" rx="120" ry="25" fill="${colorMap[toolId]}" opacity="0.85"/> <path d="M15 40 C20 115, 250 115, 255 40 Z" fill="#FFF" stroke="#3E332E" stroke-width="5"/> </svg>;
+showToast('🛁 ポカポカお風呂でいい気持ち！');
+setTimeout(() => { bath.style.display = 'none'; }, 3000);
+} else if (cat === 'brush') {
+if (toolId === 'hairpin' || toolId === 'headband') {
+save.accessory = toolId;
+persist();
+renderRoom();
+showToast('🎀 ヘアアクセを装着しました！（スライドで外せます）');
+} else {
+showToast('✨ 毛並みがサラサラツヤツヤになりました！');
+}
+}
+}
+// 虹色の真珠を3つドロップ＆50刻み7段階進化
+function dropThreePearls() {
+const room = document.getElementById('room-screen');
+for (let i = 0; i < 3; i++) {
+const p = document.createElement('div');
+p.className = 'pearl-drop';
+p.style.left = (140 + i * 55) + 'px';
+p.style.bottom = '115px';
+p.onclick = () => {
+p.remove();
+save.pearls[save.selectedId]++;
+const count = save.pearls[save.selectedId];
+persist();
+renderRoom();
+const evoMsg = {
+50:  '🎉 進化！ツノが生えた！',
+100: '🎉 進化！鋭い牙が生えた！',
+150: '🎉 進化！手足に鋭い爪が生えた！',
+200: '🎉 進化！体がひとまわり大きくなった！',
+250: '🎉 進化！モフモフの尻尾が生えた！',
+300: '🎉 進化！目がキラキラの虹色になった！',
+350: '✨ 限界突破！天使の羽が生えて空を飛ぶようになった！'
+};
+if (evoMsg[count]) showToast(evoMsg[count]);
+};
+room.appendChild(p);
+}
+}
+// 歯磨きミニゲーム（歯ブラシ・マウスウォッシュ・歯間ブラシ）
+function openTeethMinigame(toolId) {
+const modal = document.getElementById('teeth-modal');
+modal.style.display = 'flex';
+const up = document.getElementById('upper-teeth');
+const low = document.getElementById('lower-teeth');
+up.innerHTML = ''; low.innerHTML = '';
+for (let i = 0; i < 8; i++) {
+const t = document.createElement('div');
+t.className = 'tooth';
+if (toolId === 'brush') t.innerHTML = '';
+if (toolId === 'interdental' && i % 2 === 0) t.innerHTML = '';
+t.onpointerenter = t.onclick = () => {
+t.innerHTML = '';
+};
+(i < 4 ? up : low).appendChild(t);
+}
+if (toolId === 'wash') {
+document.getElementById('teeth-guide').innerText = '🫧 マウスウォッシュでブクブク自動うがい中…！';
+document.getElementById('mouth-frame').style.background = '#81ECEC';
+setTimeout(() => {
+document.getElementById('mouth-frame').style.background = '#FF7675';
+finishTeethGame();
+}, 2000);
+} else {
+document.getElementById('teeth-guide').innerText = (toolId === 'brush')
+? '🪥 歯の黄色いモヤをこすって消そう！'
+: '🪥 歯に挟まった食べかすをタップで取ろう！';
+}
+}
+function finishTeethGame() {
+document.getElementById('teeth-modal').style.display = 'none';
+playCry(save.selectedId);
+gainAffection(2);
+showToast('✨ お口がピカピカになりました！');
+}
+// --- 四季の背景描画 ---
+function drawSeason(season) {
+const layer = document.getElementById('season-layer');
+if (season === 'spring') {
+layer.innerHTML = <svg width="100%" height="100%" viewBox="0 0 400 800" preserveAspectRatio="none" filter="url(#crayon)"> <rect width="400" height="800" fill="#E8F8FF"/><ellipse cx="200" cy="740" rx="340" ry="180" fill="#B8E994"/> <rect x="65" y="340" width="28" height="240" fill="#8D6E63" stroke="#3E332E" stroke-width="3"/> <circle cx="80" cy="290" r="95" fill="#FFB8D1" stroke="#3E332E" stroke-width="3"/> <circle cx="150" cy="320" r="65" fill="#FFC8DD" stroke="#3E332E" stroke-width="3"/> </svg>;
+} else if (season === 'summer') {
+layer.innerHTML = <svg width="100%" height="100%" viewBox="0 0 400 800" preserveAspectRatio="none" filter="url(#crayon)"> <rect width="400" height="800" fill="#74B9FF"/><circle cx="320" cy="110" r="42" fill="#FDCB6E" stroke="#3E332E" stroke-width="3"/> <ellipse cx="200" cy="740" rx="340" ry="180" fill="#55EFC4"/> <circle cx="80" cy="560" r="24" fill="#FDCB6E" stroke="#3E332E" stroke-width="3"/><circle cx="80" cy="560" r="10" fill="#6E2C00"/> <circle cx="310" cy="560" r="24" fill="#FDCB6E" stroke="#3E332E" stroke-width="3"/><circle cx="310" cy="560" r="10" fill="#6E2C00"/> </svg>;
+} else if (season === 'autumn') {
+layer.innerHTML = <svg width="100%" height="100%" viewBox="0 0 400 800" preserveAspectRatio="none" filter="url(#crayon)"> <rect width="400" height="800" fill="#FFEAA7"/><ellipse cx="200" cy="740" rx="340" ry="180" fill="#FAB1A0"/> <rect x="295" y="340" width="28" height="240" fill="#6D4C41" stroke="#3E332E" stroke-width="3"/> <circle cx="310" cy="290" r="95" fill="#E17055" stroke="#3E332E" stroke-width="3"/> <circle cx="245" cy="325" r="65" fill="#FDCB6E" stroke="#3E332E" stroke-width="3"/> </svg>;
+} else {
+layer.innerHTML = <svg width="100%" height="100%" viewBox="0 0 400 800" preserveAspectRatio="none" filter="url(#crayon)"> <rect width="400" height="800" fill="#DFE6E9"/><ellipse cx="200" cy="740" rx="340" ry="180" fill="#FFFFFF" stroke="#B2BEC3" stroke-width="3"/> <rect x="65" y="350" width="26" height="230" fill="#8D6E63" stroke="#3E332E" stroke-width="3"/> <circle cx="80" cy="300" r="85" fill="#FFFFFF" stroke="#3E332E" stroke-width="3"/> <circle cx="240" cy="180" r="6" fill="#FFF"/><circle cx="320" cy="280" r="7" fill="#FFF"/><circle cx="160" cy="400" r="6" fill="#FFF"/> </svg>;
+}
+}
+// --- 交流画面（空白の広場＆AI音声読み上げ） ---
+let plazaPos = { x: 200, y: 360 };
+let plazaChatMsg = '';
+function enterPlaza() {
+document.getElementById('plaza-login').style.display = 'none';
+document.getElementById('plaza-field').style.display = 'block';
+renderPlaza();
+}
+function leavePlaza(e) {
+e.stopPropagation();
+document.getElementById('plaza-field').style.display = 'none';
+document.getElementById('plaza-login').style.display = 'flex';
+}
+function moveMyPlazaPet(e) {
+const rect = document.getElementById('plaza-field').getBoundingClientRect();
+plazaPos.x = e.clientX - rect.left;
+plazaPos.y = Math.min(rect.height - 150, Math.max(80, e.clientY - rect.top));
+renderPlaza();
+}
+function sendPlazaChat(preset) {
+const input = document.getElementById('plaza-msg');
+const text = preset || input.value.trim();
+if (!text) return;
+plazaChatMsg = text;
+input.value = '';
+renderPlaza();
+speakVoice(text, 1.25, 1.05);
+setTimeout(() => { plazaChatMsg = ''; renderPlaza(); }, 4500);
+}
+function renderPlaza() {
+const nick = document.getElementById('plaza-nick').value || 'ゲスト';
+const id = save.selectedId;
+const pCount = save.pearls[id] || 0;
+const area = document.getElementById('plaza-avatars');
+area.innerHTML = <div class="plaza-pet" style="left:${plazaPos.x}px; top:${plazaPos.y}px;"> ${plazaChatMsg ?${plazaChatMsg}: ''} <div style="position:relative;"> ${save.accessory ?${getCareToolSVG(save.accessory, 34)}: ''} ${getCharSVG(id, pCount, 95)} </div> <div style="font-size:11px; font-weight:800; color:var(--ink);">${save.names[id]}<br><span style="color:#666;">(${nick})</span></div> </div> <div class="plaza-pet" style="left:105px; top:220px;"> <div class="chat-bubble">エコ活動おつかれさま！</div> ${getCharSVG('yellow', 100, 85)} <div style="font-size:11px; font-weight:800; color:#666;">もふもふ(ともだち)</div> </div>;
+}
+// --- 画面遷移＆UI更新 ---
+function switchScreen(name, tabEl) {
+document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+document.getElementById(name + '-screen').classList.add('active');
+if (tabEl) tabEl.classList.add('active');
+const isRoom = (name === 'room');
+document.getElementById('pearl-pill').style.display = isRoom ? 'flex' : 'none';
+document.getElementById('affection-box').style.display = isRoom ? 'flex' : 'none';
+document.getElementById('spacer').style.display = isRoom ? 'none' : 'block';
+document.getElementById('care-menu').style.display = 'none';
+if (name === 'home') renderHome();
+if (name === 'select') renderSelect();
+if (name === 'room') renderRoom();
+}
+function updateTopBar() {
+document.getElementById('ui-coins').innerText = save.coins;
+document.getElementById('ui-pearls').innerText = save.pearls[save.selectedId] || 0;
+document.getElementById('aff-fill').style.width = (save.affection / 20 * 100) + '%';
+document.getElementById('aff-text').innerText = ${save.affection}/20;
+}
+// 初期起動
+renderHome();
+drawSeason('spring');
+updateTopBar();
